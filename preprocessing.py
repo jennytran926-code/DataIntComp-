@@ -11,26 +11,15 @@ def load_reviews(filepath):
                 review = json.loads(line)
                 reviews.append(review)
     return reviews
-#reviews = load_reviews('reviews_devset.json')
-#print(reviews[0]) # to test it works
 
 # regex setup
 delim_pattern = r'[\s\d()\[\]{}.!?,;:+=\-_"\'`~#@&*%€$§\\/]+'
 
-# testing regex
-#test = "Hello, world! This is a test-string with digits123 and (brackets)."
-#tokens = re.split(delim_pattern, test)
-#print(tokens)
-# should give ['Hello', 'world', 'This', 'is', 'a', 'test', 'string', 'with', 'digits', 'and', 'brackets', '']
-
-# filter empty strings & standardize to lowercase
+#tokenization
 def tokenize(text):
-    tokens = re.split(delim_pattern, text)
-    tokens = [t.lower() for t in tokens if t]
+    tokens = re.split(delim_pattern, text) # removes whitespace
+    tokens = [t.lower() for t in tokens if t] # t.lower changes everything to lowercase (case folding)
     return tokens
-# testing
-#reviews = load_reviews('reviews_devset.json')
-#print(tokenize(reviews[0]['reviewText'])) 
 
 # putting it together
 def process_reviews(filepath):
@@ -42,5 +31,6 @@ def process_reviews(filepath):
         processed.append((category, tokens))
     return processed
 
+# testing
 processed = process_reviews('reviews_devset.json')
 print(processed[0])
