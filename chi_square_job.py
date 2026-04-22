@@ -127,8 +127,6 @@ class ChiSquareJob(MRJob):
 
             yield category, (chi_square, term)
 
-    # for pushing the same category to the same reducer
-
     '''
     Mapper for pushing the same category to the same reducer to be able to order
     chi-square values per category, and merge all terms appropriately.
