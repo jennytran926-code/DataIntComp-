@@ -1,10 +1,13 @@
 from mrjob.job import MRJob
 from mrjob.step import MRStep
+from mrjob.protocol import RawValueProtocol
 import json
 import re
+import heapq
 
 class ChiSquareJob(MRJob):
     delim_pattern = re.compile(r'[\s\d()\[\]{}.!?,;:+=\-_"\'`~#@&*%€$§\\/]+')
+    OUTPUT_PROTOCOL = RawValueProtocol
 
     def mapper_init(self):
         self.stopwords = set()
@@ -29,6 +32,9 @@ class ChiSquareJob(MRJob):
         for term in unique_tokens:
             yield ('__TERM_CAT__', term, category), 1   # term in category
             yield ('__TERM__', term), 1                 # total num of terms
+
+    def combiner_count(self, key, values):
+        yield key, sum(values)
             
     def reducer_count(self, key, values):
         total = sum(values)
@@ -85,15 +91,51 @@ class ChiSquareJob(MRJob):
 
             yield category, (chi_square, term)
 
+    # for pushing the same category to the same reducer
+    def mapper_order_merge(self, key, values):
+        yield None, (key, values)
+        
+    
+    def reducer_order_merge(self, _, values):
+        values_mat = list(values)
+        per_category = {}
+        merged_terms = set() 
+        
+
+        for category, (chi_square, term) in values_mat:
+            per_category.setdefault(category, []).append((chi_square, term))
+
+        for category, terms in per_category.items():
+            top75 = heapq.nlargest(75, terms, key=lambda x: x[0])
+            parts = [] # only for printing
+            for chi_squared, term in top75:
+                merged_terms.add(term) 
+                parts.append(f"{term}:{chi_squared}") # only for printing
+                
+            top75_str = " ".join(parts)
+            line = f'{category} {top75_str}'
+            yield None, line
+
+        sorted_terms = sorted(merged_terms)
+        sorted_terms_str = " ".join(sorted_terms)
+
+        yield None, sorted_terms_str
+
+        
     def steps(self):
         return [
             MRStep(
                 mapper_init = self.mapper_init,
                 mapper = self.mapper,
+                combiner = self.combiner_count,
                 reducer = self.reducer_count
             ),
             MRStep(
                 reducer = self.reducer_math
+            ),
+            MRStep(
+                mapper = self.mapper_order_merge,
+                reducer = self.reducer_order_merge
             )
         ]
 
