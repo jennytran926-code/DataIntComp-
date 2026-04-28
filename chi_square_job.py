@@ -140,8 +140,8 @@ class ChiSquareJob(MRJob):
         yield None, (key, values)
         
     '''
-    Reducer that orders top 75 terms per category by using heap1.nlargest() for 
-    efficient ordering with Big-O of O(n). Additionally, it merges the terms and 
+    Reducer that orders top 75 terms per category by using heapq.nlargest() for 
+    efficient ordering with O(n log k) time where k=75. Additionally, it merges and sorts the terms and 
     formats the output for appropriate printing in the output.txt.
     '''
     def reducer_order_merge(self, _, values):
