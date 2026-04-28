@@ -145,7 +145,6 @@ class ChiSquareJob(MRJob):
     formats the output for appropriate printing in the output.txt.
     '''
     def reducer_order_merge(self, _, values):
-        # values_mat = list(values)
         per_category = {}
         merged_terms = set() 
         
