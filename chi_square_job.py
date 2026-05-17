@@ -14,10 +14,8 @@ class ChiSquareJob(MRJob):
     is preprocessed and formatted correctly.
     '''
     def mapper_init(self):
-        self.stopwords = set()
         with open("stopwords.txt", "r") as f:
-            for line in f:
-                self.stopwords.add(line.strip().lower())
+            self.stopwords = frozenset(line.strip().lower() for line in f) #immuatble collections are better optimized
 
     '''
     Mapper method for tokenization of each line by using regex pattern defined
@@ -37,10 +35,15 @@ class ChiSquareJob(MRJob):
             return
         
         review = json.loads(line)
-        category = review['category']
-
-        tokens = self.delim_pattern.split(review['reviewText'])
-        unique_tokens = set(t.lower() for t in tokens if len(t)>1 and t.lower() not in self.stopwords)
+        category = review.get('category')       
+        review_text = review.get('reviewText')  
+        
+        if not category or not review_text:     
+            return 
+        
+        tokens = self.delim_pattern.split(review_text.lower())
+        stopwords = self.stopwords
+        unique_tokens = set(t for t in tokens if len(t)>1 and t not in stopwords)
 
         yield ('__N__', None), 1       # total documents
         yield ('__CAT__', category), 1     # count per category
@@ -121,9 +124,11 @@ class ChiSquareJob(MRJob):
             B = term_total - A
             C = cat_total - A
             D = N - A - B - C
-            if (A + B) == 0 or (A + C) == 0 or (B + D) == 0 or (C + D) == 0:
+            
+            denom = (A + B) * (A + C) * (B + D) * (C + D)
+            if denom == 0:
                 continue
-            chi_square = (N * (A*D - B*C)**2) / ((A+B)*(A+C)*(B+D)*(C+D))
+            chi_square = (N * (A*D - B*C)**2) / denom
 
             yield category, (chi_square, term)
 
@@ -135,20 +140,20 @@ class ChiSquareJob(MRJob):
         yield None, (key, values)
         
     '''
-    Reducer that orders top 75 terms per category by using heap1.nlargest() for 
-    efficient ordering with Big-O of O(n). Additionally, it merges the terms and 
+    Reducer that orders top 75 terms per category by using heapq.nlargest() for 
+    efficient ordering with O(n log k) time where k=75. Additionally, it merges and sorts the terms and 
     formats the output for appropriate printing in the output.txt.
     '''
     def reducer_order_merge(self, _, values):
-        values_mat = list(values)
         per_category = {}
         merged_terms = set() 
         
 
-        for category, (chi_square, term) in values_mat:
+        for category, (chi_square, term) in values:
             per_category.setdefault(category, []).append((chi_square, term))
 
-        for category, terms in per_category.items():
+        for category in sorted(per_category.keys()):
+            terms = per_category[category]
             top75 = heapq.nlargest(75, terms, key=lambda x: x[0])
             parts = [] # only for printing
             for chi_squared, term in top75:
