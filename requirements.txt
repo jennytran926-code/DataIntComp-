@@ -1,4 +1,5 @@
 mrjob==0.7.4
+numpy==2.4.5
 py4j==0.10.9.9
 pyspark==4.1.1
 PyYAML==6.0.3
