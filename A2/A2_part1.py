@@ -28,7 +28,7 @@ def load_reviews(sc, input_path):
         return sc.parallelize(lines).map(json.loads)
 
 def main(input_path, output_prefix):
-    sc = SparkContext(master="local[*]", appName="ChiSquareSpark")
+    sc = SparkContext(appName="ChiSquareSpark")
 
     stopwords = set()
     if os.path.exists("stopwords.txt"):

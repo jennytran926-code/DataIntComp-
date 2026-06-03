@@ -7,16 +7,16 @@ from pyspark.ml.feature import (
 from pyspark.ml.classification import (
     LinearSVC, OneVsRest
 )
-from pyspark.ml.tuning import ParamGridBuilder
+from pyspark.ml.tuning import ParamGridBuilder, TrainValidationSplit
+from pyspark.ml.evaluation import MulticlassClassificationEvaluator
 
 spark = SparkSession.builder.appName("Assignment2_Part3").getOrCreate()
 
-df = spark.read.json('reviews_devset.json')
+# df = spark.read.json('reviews_devset.json')
+df = spark.read.json('hdfs:///dic_shared/amazon-reviews/full/reviews_devset.json')
 df = df.select('reviewText', 'category').dropna()
 
-# NOTE: 60-20-20 split so we have large enough validation portion!!
-train_df, val_df, test_df = df.randomSplit([0.6,0.2,0.2], seed=13)
-
+train_df, test_df = df.randomSplit([0.8, 0.2], seed=13)
 with open('stopwords.txt') as f:
     stopwords = [line.strip() for line in f.readlines()]
 
@@ -80,9 +80,9 @@ ovr = OneVsRest(
 
 param_grid = (ParamGridBuilder()
               .addGrid(selector.numTopFeatures, [2000, 500])
-              .addGrid(ovr.getClassifier().regParam, [0.01, 0.1, 1.0])
-              .addGrid(ovr.getClassifier().standardization, [True, False])
-              .addGrid(ovr.getClassifier().maxIter, [50, 100])
+              .addGrid(svm.regParam, [0.01, 0.1, 1.0])
+              .addGrid(svm.standardization, [True, False])
+              .addGrid(svm.maxIter, [50, 100])
               .build()
               )
 
@@ -98,19 +98,35 @@ pipeline = Pipeline(stages=[
     ovr
 ])
 
-model = pipeline.fit(train_df)
-predictions = model.transform(val_df)
-
-# TODO: Modify this for next steps. Used it only to test whether the baseline runs :3
-from pyspark.ml.evaluation import MulticlassClassificationEvaluator
-
 evaluator = MulticlassClassificationEvaluator(
     labelCol='label',
     predictionCol='prediction',
     metricName='f1'
 )
 
-f1 = evaluator.evaluate(predictions)
-print("Baseline F1:", f1)
+tvs = TrainValidationSplit(
+    estimator=pipeline,
+    estimatorParamMaps=param_grid,
+    evaluator=evaluator,
+    trainRatio=0.75,  # 75% of passed data for train, 25% for validation
+    seed=13
+)
 
+# fit on train+val 
+tvs_model = tvs.fit(train_df)
 
+# evaluate best model on the test set
+test_predictions = tvs_model.transform(test_df)
+test_f1 = evaluator.evaluate(test_predictions)
+print(f"Best model Test F1: {test_f1}")
+
+# print all parameter combinations and their validation scores
+print("\nAll parameter combinations:")
+for params, score in zip(param_grid, tvs_model.validationMetrics):
+    print(f"  numTopFeatures={params[selector.numTopFeatures]}, "
+          f"regParam={params[svm.regParam]}, "
+          f"standardization={params[svm.standardization]}, "
+          f"maxIter={params[svm.maxIter]}, "
+          f"F1={score:.4f}")
+
+spark.stop()

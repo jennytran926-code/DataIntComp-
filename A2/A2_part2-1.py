@@ -13,9 +13,9 @@ spark = SparkSession.builder \
     .appName("Assignment2_Part2") \
     .getOrCreate()
 
-# df = spark.read.json("hdfs:///dic_shared/amazon-reviews/full/reviews_devset.json")
+df = spark.read.json("hdfs:///dic_shared/amazon-reviews/full/reviews_devset.json")
 
-df = spark.read.json("reviews_devset.json")
+# df = spark.read.json("reviews_devset.json")
 df = df.select("reviewText", "category").dropna()
 
 
