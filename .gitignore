@@ -217,3 +217,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Lambda build artifacts (Assignment 3)
+**/lambda.zip
+**/package/
+**/nltk_data/
