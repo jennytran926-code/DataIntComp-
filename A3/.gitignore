@@ -1,0 +1,16 @@
+# Lambda build artifacts
+**/lambda.zip
+**/package/
+**/nltk_data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Local test data (don't commit the large dataset)
+data/reviews_devset.json
+reviews_sample.json

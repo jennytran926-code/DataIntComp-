@@ -1,0 +1,42 @@
+### --- Preprocess Lambda ---
+
+# Buckets: raw reviews in, processed tokens out
+${AWS} s3 mb s3://dic2026-group24-reviews
+${AWS} s3 mb s3://dic2026-group24-processed
+
+# Register bucket names in SSM (read back by the handlers)
+${AWS} ssm put-parameter --name /dic2026-group24/buckets/reviews   --type "String" --value "dic2026-group24-reviews"
+${AWS} ssm put-parameter --name /dic2026-group24/buckets/processed --type "String" --value "dic2026-group24-processed"
+
+# Build the deployment package: code + stopwords + pip deps + NLTK data
+(
+  cd lambdas/preprocess
+  rm -rf package lambda.zip nltk_data
+  mkdir package
+  pip install -r requirements.txt -t package --platform manylinux2014_x86_64 --only-binary=:all:
+  # Download NLTK corpora into a bundled folder (uses the nltk we just installed)
+  PYTHONPATH=package python -m nltk.downloader -d nltk_data wordnet omw-1.4
+  zip lambda.zip handler.py preprocess_core.py stopwords.txt
+  zip -r lambda.zip nltk_data
+  cd package
+  zip -r ../lambda.zip *
+)
+
+${AWS} lambda create-function \
+  --function-name preprocess \
+  --runtime python3.11 \
+  --timeout 30 \
+  --zip-file fileb://lambdas/preprocess/lambda.zip \
+  --handler handler.handler \
+  --role arn:aws:iam::000000000000:role/lambda-role \
+  --environment "{\"Variables\":{\"STAGE\":\"local\"}}"
+
+PREPROCESS_ARN=$(${AWS} lambda get-function \
+  --function-name preprocess \
+  --query 'Configuration.FunctionArn' \
+  --output text)
+
+# Trigger: new object in the reviews bucket -> preprocess Lambda
+${AWS} s3api put-bucket-notification-configuration \
+  --bucket dic2026-group24-reviews \
+  --notification-configuration "{\"LambdaFunctionConfigurations\":[{\"LambdaFunctionArn\": \"${PREPROCESS_ARN}\", \"Events\": [\"s3:ObjectCreated:*\"]}]}"
