@@ -77,10 +77,39 @@ SENTIMENT_ARN=$(${AWS} lambda get-function \
   --query 'Configuration.FunctionArn' \
   --output text)
 
+#profanity check block
+
+${AWS} ssm put-parameter --name /dic2026-group24/tables/profanity-results --type "String" --value "dic2026-group24-profanity-results"
+${AWS} dynamodb create-table \
+  --table-name dic2026-group24-profanity-results \
+  --attribute-definitions AttributeName=review_id,AttributeType=S \
+  --key-schema AttributeName=review_id,KeyType=HASH \
+  --billing-mode PAY_PER_REQUEST
+(
+  cd lambdas/profanity-check
+  rm -rf package lambda.zip
+  mkdir package
+  pip install -r requirements.txt -t package --platform manylinux2014_x86_64 --only-binary=:all:
+  zip lambda.zip handler.py
+  cd package
+  zip -r ../lambda.zip *
+)
+
+${AWS} lambda create-function \
+  --function-name profanity-check \
+  --runtime python3.11 \
+  --timeout 30 \
+  --zip-file fileb://lambdas/profanity-check/lambda.zip \
+  --handler handler.handler \
+  --role arn:aws:iam::000000000000:role/lambda-role \
+  --environment "{\"Variables\":{\"STAGE\":\"local\"}}"
+
 PROFANITY_ARN=$(${AWS} lambda get-function \
   --function-name profanity-check \
   --query 'Configuration.FunctionArn' \
   --output text)
+
+# notification configuration
 
 ${AWS} s3api put-bucket-notification-configuration \
   --bucket dic2026-group24-processed \
