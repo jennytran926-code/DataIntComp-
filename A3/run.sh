@@ -49,7 +49,7 @@ ${AWS} dynamodb create-table \
   --table-name dic2026-group24-sentiment \
   --attribute-definitions AttributeName=review_id,AttributeType=S \
   --key-schema AttributeName=review_id,KeyType=HASH \
-  --billing-mode PAY_PER_REQUEST
+  --billing-mode PAY_PER_REQUEST 
 (
   cd lambdas/sentiment-analysis
   rm -rf package lambda.zip nltk_data
@@ -84,7 +84,8 @@ ${AWS} dynamodb create-table \
   --table-name dic2026-group24-profanity-results \
   --attribute-definitions AttributeName=review_id,AttributeType=S \
   --key-schema AttributeName=review_id,KeyType=HASH \
-  --billing-mode PAY_PER_REQUEST
+  --billing-mode PAY_PER_REQUEST \
+  --stream-specification StreamEnabled=true,StreamViewType=NEW_IMAGE
 (
   cd lambdas/profanity-check
   rm -rf package lambda.zip
@@ -108,6 +109,43 @@ PROFANITY_ARN=$(${AWS} lambda get-function \
   --function-name profanity-check \
   --query 'Configuration.FunctionArn' \
   --output text)
+
+# Impolite-counter block
+
+# Customers table: tracks impolite_count and banned flag per reviewer
+${AWS} ssm put-parameter --name /dic2026-group24/tables/customers --type "String" --value "dic2026-group24-customers"
+
+${AWS} dynamodb create-table \
+  --table-name dic2026-group24-customers \
+  --attribute-definitions AttributeName=reviewerID,AttributeType=S \
+  --key-schema AttributeName=reviewerID,KeyType=HASH \
+  --billing-mode PAY_PER_REQUEST
+
+(
+  cd lambdas/impolite-counter
+  rm -rf lambda.zip
+  zip lambda.zip handler.py
+)
+
+${AWS} lambda create-function \
+  --function-name impolite-counter \
+  --runtime python3.11 \
+  --timeout 30 \
+  --zip-file fileb://lambdas/impolite-counter/lambda.zip \
+  --handler handler.handler \
+  --role arn:aws:iam::000000000000:role/lambda-role \
+  --environment "{\"Variables\":{\"STAGE\":\"local\"}}"
+
+STREAM_ARN=$(${AWS} dynamodb describe-table \
+  --table-name dic2026-group24-profanity-results \
+  --query 'Table.LatestStreamArn' \
+  --output text)
+
+${AWS} lambda create-event-source-mapping \
+  --function-name impolite-counter \
+  --event-source-arn "${STREAM_ARN}" \
+  --starting-position LATEST \
+  --batch-size 10
 
 # notification configuration
 
