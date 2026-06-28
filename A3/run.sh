@@ -51,13 +51,13 @@ ${AWS} dynamodb create-table \
   --key-schema AttributeName=review_id,KeyType=HASH \
   --billing-mode PAY_PER_REQUEST 
 (
-  cd lambdas/sentiment-analysis
+  cd lambdas/sentiment
   rm -rf package lambda.zip nltk_data
   mkdir package
   pip install -r requirements.txt -t package --platform manylinux2014_x86_64 --only-binary=:all:
 
   PYTHONPATH=package python -m nltk.downloader -d nltk_data vader_lexicon
-  zip lambda.zip handler.py sentiment_core.py
+  zip lambda.zip handler.py core.py
   zip -r lambda.zip nltk_data
   cd package
   zip -r ../lambda.zip *
