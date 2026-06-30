@@ -18,7 +18,7 @@ table = dynamodb.Table(table_name)
 counts = collections.Counter()
 scan_kwargs = {
     "ProjectionExpression": "#s",
-    "ExpressionAttributes": {"#s": "sentiment"},  
+    "ExpressionAttributeNames": {"#s": "sentiment"},
 }
 while True:
     resp = table.scan(**scan_kwargs)
