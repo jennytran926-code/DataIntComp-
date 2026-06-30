@@ -64,7 +64,8 @@ def handler(event, context):
 
         #grab the raw review and parse it.
         obj = s3.get_object(Bucket=source_bucket, Key=key)
-        review = json.loads(obj["Body"].read().decode("utf-8"))
+        body = obj["Body"].read().decode("utf-8")
+        reviews = [json.loads(line) for line in body.strip().splitlines() if line.strip()]
 
         #clean it up and remember which file it came from.
         processed = preprocess_review(review, STOPWORDS)

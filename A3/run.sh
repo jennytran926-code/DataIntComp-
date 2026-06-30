@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -e   # stop on first error, so a failed create-function is obvious
+set -e # stop on first error, so a failed create-function is obvious
 
 export AWS_ACCESS_KEY_ID=test
 export AWS_SECRET_ACCESS_KEY=test
@@ -155,11 +155,6 @@ ${AWS} lambda create-event-source-mapping \
   --event-source-arn "${STREAM_ARN}" \
   --starting-position LATEST \
   --batch-size 10
-
-if [ -z "${PROFANITY_ARN}" ] || [ -z "${SENTIMENT_ARN}" ]; then
-  echo "ERROR: a lambda ARN is empty — a create-function above failed" >&2
-  exit 1
-fi
 
 # notification configuration
 

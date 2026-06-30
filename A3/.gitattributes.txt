@@ -1,0 +1,2 @@
+# prevents CRLF line endings in run.sh by enforcing LF
+*.sh text eol=lf
