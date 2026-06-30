@@ -57,7 +57,7 @@ ${AWS} dynamodb create-table \
   pip install -r requirements.txt -t package --platform manylinux2014_x86_64 --only-binary=:all:
 
   PYTHONPATH=package python -m nltk.downloader -d nltk_data vader_lexicon
-  zip lambda.zip handler.py core.py
+  zip lambda.zip handler.py sentiment_analysis.py
   zip -r lambda.zip nltk_data
   cd package
   zip -r ../lambda.zip *
@@ -67,7 +67,7 @@ ${AWS} lambda create-function \
   --function-name sentiment-analysis \
   --runtime python3.11 \
   --timeout 30 \
-  --zip-file fileb://lambdas/sentiment-analysis/lambda.zip \
+  --zip-file fileb://lambdas/sentiment/lambda.zip \
   --handler handler.handler \
   --role arn:aws:iam::000000000000:role/lambda-role \
   --environment "{\"Variables\":{\"STAGE\":\"local\"}}"
