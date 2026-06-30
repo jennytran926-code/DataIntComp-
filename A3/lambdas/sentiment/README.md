@@ -19,7 +19,7 @@ Both `summary` and `reviewText` (via their token lists) **and** the `overall`
 field are taken into account, as required. The rating is mapped linearly:
 `1->-1.0, 2->-0.5, 3->0.0, 4->0.5, 5->1.0`.
 
-Weights live in `sentiment_core.py` (`TEXT_WEIGHT = 0.6`, `RATING_WEIGHT = 0.4`).
+Weights live in `sentiment_analysis.py` (`TEXT_WEIGHT = 0.6`, `RATING_WEIGHT = 0.4`).
 
 ### Why blend the rating in?
 VADER is tuned for raw sentences (negation, punctuation, capitalization). Our
@@ -29,9 +29,11 @@ list strips. The star rating is an independent sentiment signal, so combining
 the two satisfies requirement 4 *and* hedges against the lossy preprocessing.
 
 ## Files
-- `handler.py`        - AWS glue: S3 trigger, SSM lookup, read S3, write DynamoDB.
-- `sentiment_core.py` - Pure scoring logic (unit-testable, no AWS).
-- `requirements.txt`  - Python dependency: nltk.
+- `handler.py`            - AWS glue: S3 trigger, SSM lookup, read S3, write DynamoDB.
+- `sentiment_analysis.py` - Pure scoring logic (unit-testable, no AWS).
+- `counts.py`             - Standalone helper: scans the sentiment table and prints
+                            positive/neutral/negative totals for the report.
+- `requirements.txt`      - Python dependency: nltk.
 
 ## Configuration (SSM parameter store)
 - `/dic2026-group24/tables/sentiment` - destination DynamoDB table name.

@@ -1,7 +1,7 @@
 """
 counts of reviews
 
-  STAGE=local python scripts/count_sentiments.py
+   STAGE=local python lambdas/sentiment/counts.py
 """
 import collections
 import os

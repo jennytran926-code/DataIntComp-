@@ -82,7 +82,7 @@ After deploying and feeding reviews through the chain, inspect the customers
 table:
 
 ```bash
-awslocal dynamodb scan --table-name dic2026-group24-customers
+aws --endpoint-url=http://localhost:4566 dynamodb scan --table-name dic2026-group24-customers
 ```
 
 Expect `impolite_count` to climb per reviewer and `banned: true` to appear once
